@@ -12,17 +12,17 @@ return new class extends Migration
     public function up(): void
     {
         Schema::create('equipos', function (Blueprint $table) {
-    $table->id();
-    $table->string('serial')->unique();
-    $table->string('marca');
-    $table->string('modelo');
-    $table->string('usuario');
-    $table->string('area')->nullable();
-    $table->string('hostname')->nullable();
-    $table->string('ip')->nullable();
-    $table->enum('estado', ['Activo', 'Baja', 'Mantenimiento'])->default('Activo');
-    $table->timestamps();
-     });
+            $table->id();
+            $table->string('serial')->unique();
+            $table->string('marca');
+            $table->string('modelo');
+            $table->string('usuario');
+            $table->string('area')->nullable();
+            $table->string('hostname')->nullable();
+            $table->string('ip')->nullable();
+            $table->enum('estado', ['Activo', 'Baja', 'Mantenimiento'])->default('Activo');
+            $table->timestamps();
+        });
     }
 
     /**
