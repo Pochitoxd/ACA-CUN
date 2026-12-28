@@ -8,7 +8,7 @@ Route::get('/', function () {
     return view('welcome');
 });
 
-Route::resource('equipos', EquipoController::class);
+Route::resource('equipos', EquipoController::class)->middleware('auth');
 
 Route::get('/dashboard', function () {
     return view('dashboard');
