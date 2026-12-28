@@ -2,58 +2,48 @@
 <html lang="es">
 <head>
     <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>ACA-CUN</title>
 
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
-<body>
+<body class="font-sans antialiased bg-gray-100 text-gray-900">
+    <nav class="bg-gray-800 text-white">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
+            <a href="{{ url('/') }}" class="text-lg font-semibold">ACA-CUN</a>
 
-<nav class="navbar navbar-expand-lg navbar-dark bg-dark">
-    <div class="container">
-        <a class="navbar-brand" href="{{ url('/') }}">ACA-CUN</a>
-
-        <div class="navbar-nav ms-auto">
-            <a class="nav-link" href="{{ route('equipos.index') }}">Equipos</a>
-            <a class="nav-link" href="#">Servidores</a>
-            <a class="nav-link" href="#">Tickets</a>
-        </div>
-    </div>
-</nav>
-
-<div class="container mt-5">
-    <h1 class="text-primary">ACA-CUN</h1>
-    <h3>Sistema de Gestión TI</h3>
-
-    <div class="col-md-4">
-        <div class="card shadow border-0">
-             <div class="card-body">
-                  <h5 class="card-title">💻 Equipos</h5>
-                  <h2 class="text-primary">25</h2>
-                  <p class="text-muted">Equipos registrados</p>
-             </div>
-         </div> 
-     </div>
-
-        <div class="col-md-4">
-            <div class="card shadow">
-                <div class="card-body">
-                    <h5>🖥️ Servidores</h5>
-                    <p>0 registrados</p>
-                </div>
+            <div class="flex gap-6 text-sm">
+                @auth
+                    <a href="{{ route('equipos.index') }}" class="hover:underline">Equipos</a>
+                @else
+                    <a href="{{ route('login') }}" class="hover:underline">Iniciar sesión</a>
+                    <a href="{{ route('register') }}" class="hover:underline">Crear cuenta</a>
+                @endauth
             </div>
         </div>
+    </nav>
 
-        <div class="col-md-4">
-            <div class="card shadow">
-                <div class="card-body">
-                    <h5>🎫 Tickets</h5>
-                    <p>0 abiertos</p>
+    <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
+        <h1 class="text-3xl font-bold">Sistema de Gestión TI</h1>
+
+        <div class="mt-8 grid gap-6 sm:grid-cols-3">
+            <a href="{{ route('equipos.index') }}" class="bg-white shadow-sm rounded-lg p-6 hover:shadow-md">
+                <h2 class="font-semibold">💻 Equipos</h2>
+                @auth
+                    <p class="mt-2 text-3xl font-bold">{{ $totalEquipos }}</p>
+                    <p class="text-sm text-gray-600">Equipos registrados</p>
+                @else
+                    <p class="mt-2 text-sm text-gray-600">Inicia sesión para ver el inventario.</p>
+                @endauth
+            </a>
+
+            @foreach (['🖥️ Servidores', '🎫 Tickets'] as $modulo)
+                <div class="bg-white shadow-sm rounded-lg p-6">
+                    <h2 class="font-semibold">{{ $modulo }}</h2>
+                    <p class="mt-2 text-sm text-gray-600">Próximamente</p>
                 </div>
-            </div>
+            @endforeach
         </div>
-
-    </div>
-</div>
-
+    </main>
 </body>
 </html>
