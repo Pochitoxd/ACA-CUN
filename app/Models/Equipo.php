@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Enums\EstadoEquipo;
 use Illuminate\Database\Eloquent\Model;
 
 class Equipo extends Model
@@ -14,6 +15,16 @@ class Equipo extends Model
         'area',
         'hostname',
         'ip',
-        'estado'
+        'estado',
     ];
+
+    /**
+     * @return array<string, string>
+     */
+    protected function casts(): array
+    {
+        return [
+            'estado' => EstadoEquipo::class,
+        ];
+    }
 }

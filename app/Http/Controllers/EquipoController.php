@@ -2,68 +2,58 @@
 
 namespace App\Http\Controllers;
 
+use App\Enums\EstadoEquipo;
+use App\Http\Requests\EquipoRequest;
 use App\Models\Equipo;
-use Illuminate\Http\Request;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\View\View;
 
 class EquipoController extends Controller
 {
-    /**
-     * Display a listing of the resource.
-     */
-    public function index()
-    {
-    $equipos = Equipo::all();
+    private const POR_PAGINA = 15;
 
-    return view('equipos.index', compact('equipos'));
+    public function index(): View
+    {
+        return view('equipos.index', [
+            'equipos' => Equipo::latest('id')->paginate(self::POR_PAGINA),
+        ]);
     }
 
-    /**
-     * Show the form for creating a new resource.
-     */
-    public function create()
+    public function create(): View
     {
-      return view('equipos.create');
+        return view('equipos.create', [
+            'equipo' => new Equipo(['estado' => EstadoEquipo::Activo]),
+        ]);
     }
 
-    /**
-     * Store a newly created resource in storage.
-     */
-    public function store(Request $request)
+    public function store(EquipoRequest $request): RedirectResponse
     {
-     Equipo::create($request->all());
+        Equipo::create($request->validated());
 
-     return redirect()->route('equipos.index');
+        return redirect()->route('equipos.index')->with('mensaje', 'Equipo registrado.');
     }
 
-    /**
-     * Display the specified resource.
-     */
-    public function show(Equipo $equipo)
+    public function show(Equipo $equipo): View
     {
-        //
+        return view('equipos.show', compact('equipo'));
     }
 
-    /**
-     * Show the form for editing the specified resource.
-     */
-    public function edit(Equipo $equipo)
+    public function edit(Equipo $equipo): View
     {
-        //
+        return view('equipos.edit', compact('equipo'));
     }
 
-    /**
-     * Update the specified resource in storage.
-     */
-    public function update(Request $request, Equipo $equipo)
+    public function update(EquipoRequest $request, Equipo $equipo): RedirectResponse
     {
-        //
+        $equipo->update($request->validated());
+
+        return redirect()->route('equipos.index')->with('mensaje', 'Equipo actualizado.');
     }
 
-    /**
-     * Remove the specified resource from storage.
-     */
-    public function destroy(Equipo $equipo)
+    public function destroy(Equipo $equipo): RedirectResponse
     {
-        //
+        $equipo->delete();
+
+        return redirect()->route('equipos.index')->with('mensaje', 'Equipo eliminado.');
     }
 }
