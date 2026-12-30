@@ -36,7 +36,7 @@
                                     <div class="flex gap-3">
                                         <a href="{{ route('equipos.show', $equipo) }}" class="text-indigo-600 hover:underline">Ver</a>
                                         <a href="{{ route('equipos.edit', $equipo) }}" class="text-indigo-600 hover:underline">Editar</a>
-                                        <form action="{{ route('equipos.destroy', $equipo) }}" method="POST" onsubmit="return confirm('¿Eliminar este equipo?')">
+                                        <form action="{{ route('equipos.destroy', $equipo) }}" method="POST" x-data x-on:submit="confirm('¿Eliminar este equipo?') || $event.preventDefault()">
                                             @csrf
                                             @method('DELETE')
                                             <button type="submit" class="text-red-600 hover:underline">Eliminar</button>

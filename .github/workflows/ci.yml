@@ -1,0 +1,176 @@
+name: CI/CD
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+
+jobs:
+  calidad:
+    name: Estilo, pruebas y dependencias
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+          extensions: pdo_sqlite, pdo_mysql
+          coverage: pcov
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+
+      - name: Instalar librerías de PHP
+        run: composer install --no-interaction --no-progress --prefer-dist
+
+      - name: Instalar librerías de JavaScript
+        run: npm ci --no-fund
+
+      - name: Revisar el estilo del código
+        run: vendor/bin/pint --test
+
+      - name: Auditar librerías de PHP
+        run: composer audit
+
+      - name: Auditar librerías de JavaScript
+        run: npm audit --audit-level=high
+
+      - name: Generar la interfaz
+        run: npm run build
+
+      - name: Pruebas unitarias y de integración, con cobertura mínima de 70 %
+        run: |
+          cp .env.example .env
+          php artisan key:generate
+          vendor/bin/pest --coverage --min=70 --coverage-html=reportes/cobertura
+
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: reporte-cobertura
+          path: reportes/cobertura
+
+  secretos:
+    name: Buscar contraseñas en el historial
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: Gitleaks
+        run: docker run --rm -v "$PWD:/repo" ghcr.io/gitleaks/gitleaks:latest git /repo --redact --verbose
+
+  contenedor:
+    name: Docker, E2E, carga y escaneo
+    runs-on: ubuntu-latest
+    env:
+      VERSION: ${{ github.sha }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+
+      - name: Crear claves temporales para esta ejecución
+        run: |
+          clave_demo=$(openssl rand -hex 12)
+          echo "::add-mask::$clave_demo"
+          echo "DEMO_PASSWORD=$clave_demo" >> "$GITHUB_ENV"
+          {
+            echo "APP_KEY=base64:$(openssl rand -base64 32)"
+            echo "CLAVE_BD=$(openssl rand -hex 16)"
+          } > .env.docker
+
+      - name: Construir e iniciar la aplicación
+        run: docker compose --env-file .env.docker up -d --build --wait --wait-timeout 180
+
+      - name: Verificar /health
+        run: curl -fsS http://localhost:8080/health | tee -a "$GITHUB_STEP_SUMMARY"
+
+      - name: Cargar datos de prueba
+        run: docker compose --env-file .env.docker exec -T -e DEMO_PASSWORD app php artisan db:seed --class=DemoSeeder --force
+
+      - name: Prueba E2E con navegador
+        env:
+          URL_BASE: http://localhost:8080
+        run: |
+          npm ci --no-fund
+          npx playwright install --with-deps chromium
+          npm run test:e2e
+
+      - uses: grafana/setup-k6-action@v1
+
+      - name: Prueba de carga
+        run: |
+          mkdir -p reportes
+          k6 run -e URL_BASE=http://localhost:8080 -e DEMO_PASSWORD="$DEMO_PASSWORD" tests/carga/equipos.js
+          { echo '### Prueba de carga'; cat reportes/carga.md; } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Guardar una muestra de los logs
+        if: always()
+        run: |
+          mkdir -p reportes
+          docker compose --env-file .env.docker logs app --no-log-prefix > reportes/logs-app.txt
+          grep '^{' reportes/logs-app.txt | tail -n 5
+
+      - name: Informe de vulnerabilidades de la imagen
+        uses: aquasecurity/trivy-action@v0.36.0
+        with:
+          image-ref: aca-cun:${{ github.sha }}
+          severity: HIGH,CRITICAL
+          ignore-unfixed: true
+          format: table
+          output: reportes/trivy.txt
+
+      - name: Detener si hay vulnerabilidades críticas corregibles
+        uses: aquasecurity/trivy-action@v0.36.0
+        with:
+          image-ref: aca-cun:${{ github.sha }}
+          severity: CRITICAL
+          ignore-unfixed: true
+          exit-code: '1'
+          skip-setup-trivy: true
+
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: reportes-contenedor
+          path: reportes
+
+  publicar:
+    name: Publicar la imagen
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: [calidad, secretos, contenedor]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: docker/login-action@v4
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Construir y publicar con el identificador del commit
+        run: |
+          imagen="ghcr.io/${GITHUB_REPOSITORY,,}"
+          docker build --build-arg APP_VERSION="$GITHUB_SHA" -t "$imagen:$GITHUB_SHA" -t "$imagen:latest" .
+          docker push --all-tags "$imagen"
+          echo "Imagen publicada: \`$imagen:$GITHUB_SHA\`" >> "$GITHUB_STEP_SUMMARY"

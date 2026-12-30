@@ -6,6 +6,7 @@ use App\Enums\EstadoEquipo;
 use App\Http\Requests\EquipoRequest;
 use App\Models\Equipo;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Support\Facades\Log;
 use Illuminate\View\View;
 
 class EquipoController extends Controller
@@ -28,7 +29,7 @@ class EquipoController extends Controller
 
     public function store(EquipoRequest $request): RedirectResponse
     {
-        Equipo::create($request->validated());
+        $this->auditar('creado', Equipo::create($request->validated()));
 
         return redirect()->route('equipos.index')->with('mensaje', 'Equipo registrado.');
     }
@@ -46,6 +47,7 @@ class EquipoController extends Controller
     public function update(EquipoRequest $request, Equipo $equipo): RedirectResponse
     {
         $equipo->update($request->validated());
+        $this->auditar('actualizado', $equipo);
 
         return redirect()->route('equipos.index')->with('mensaje', 'Equipo actualizado.');
     }
@@ -53,7 +55,16 @@ class EquipoController extends Controller
     public function destroy(Equipo $equipo): RedirectResponse
     {
         $equipo->delete();
+        $this->auditar('eliminado', $equipo);
 
         return redirect()->route('equipos.index')->with('mensaje', 'Equipo eliminado.');
+    }
+
+    /**
+     * Deja constancia de quién cambió el inventario.
+     */
+    private function auditar(string $accion, Equipo $equipo): void
+    {
+        Log::info("equipo.{$accion}", ['equipo_id' => $equipo->id, 'usuario_id' => auth()->id()]);
     }
 }
