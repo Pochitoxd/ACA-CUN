@@ -17,7 +17,9 @@
                     <a href="{{ route('equipos.index') }}" class="hover:underline">Equipos</a>
                 @else
                     <a href="{{ route('login') }}" class="hover:underline">Iniciar sesión</a>
-                    <a href="{{ route('register') }}" class="hover:underline">Crear cuenta</a>
+                    @if (config('app.registro_abierto'))
+                        <a href="{{ route('register') }}" class="hover:underline">Crear cuenta</a>
+                    @endif
                 @endauth
             </div>
         </div>

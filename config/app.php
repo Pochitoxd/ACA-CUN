@@ -17,6 +17,20 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Versión desplegada y registro público
+    |--------------------------------------------------------------------------
+    |
+    | "version" se muestra en /health. "registro_abierto" permite o no que
+    | cualquier visitante cree una cuenta; en producción debe ser false.
+    |
+    */
+
+    'version' => env('APP_VERSION', 'local'),
+
+    'registro_abierto' => (bool) env('REGISTRO_ABIERTO', true),
+
+    /*
+    |--------------------------------------------------------------------------
     | Application Environment
     |--------------------------------------------------------------------------
     |
