@@ -1,0 +1,2 @@
+# Falso positivo: es una clave inventada, "STRIPE_SECRET", en la guia de ejemplo de Laravel Boost
+8a819cd650f722d8769424c39d4d9be205806eb2:.github/skills/laravel-best-practices/rules/config.md:generic-api-key:30
