@@ -1,0 +1,51 @@
+# Uso: docker compose --env-file .env.docker up -d --build
+services:
+  app:
+    image: ${IMAGEN:-aca-cun}:${VERSION:-local}
+    build:
+      context: .
+      args:
+        APP_VERSION: ${VERSION:-local}
+    ports:
+      - "8080:8080"
+    environment:
+      APP_NAME: ACA-CUN
+      APP_ENV: production
+      APP_DEBUG: "false"
+      APP_KEY: ${APP_KEY:?Falta APP_KEY en .env.docker}
+      APP_URL: ${APP_URL:-http://localhost:8080}
+      REGISTRO_ABIERTO: ${REGISTRO_ABIERTO:-false}
+      SESSION_SECURE_COOKIE: ${SESSION_SECURE_COOKIE:-false}
+      SESSION_DRIVER: database
+      CACHE_STORE: database
+      LOG_CHANNEL: stderr
+      LOG_LEVEL: info
+      LOG_STDERR_FORMATTER: Monolog\Formatter\JsonFormatter
+      DB_CONNECTION: mysql
+      DB_HOST: db
+      DB_DATABASE: aca_cun
+      DB_USERNAME: aca_cun
+      DB_PASSWORD: ${CLAVE_BD:?Falta CLAVE_BD en .env.docker}
+    depends_on:
+      db:
+        condition: service_healthy
+    restart: unless-stopped
+
+  db:
+    image: mariadb:11.4
+    environment:
+      MARIADB_DATABASE: aca_cun
+      MARIADB_USER: aca_cun
+      MARIADB_PASSWORD: ${CLAVE_BD:?Falta CLAVE_BD en .env.docker}
+      MARIADB_RANDOM_ROOT_PASSWORD: "1"
+    volumes:
+      - datos:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+    restart: unless-stopped
+
+volumes:
+  datos:
